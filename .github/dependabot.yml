@@ -38,6 +38,17 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # package.json's `resolutions` forces tar by name. It is not an `ignore:` entry and
+    # JSON takes no comments, so the exit condition lives here, where the monthly dependency-cleanup
+    # job lists every lift-when line. Dependabot does not bump it; move it by hand.
+    # tar is forced to 8.1.3 (2026-12-09) to clear the advisories on tar 7.5.22, most fixed only in
+    # 8.0.0 (GHSA-25mm-r35j-6hgm, GHSA-7c32-79xj-j3jp and others). node-gyp pulls it in
+    # through @parcel/watcher (sass), which ships prebuilt binaries.
+    # node-gyp 13.0.x pipes its header download into tar 7's stream API, which tar 8 removed, so
+    # @parcel/watcher's fallback `node-gyp rebuild` fails where no prebuilt binary fits (a
+    # build-from-source flag or an unlisted platform). CI and the deploy use the prebuilt.
+    # node-gyp 13.2.0 asks for tar ^8.0.2 and clears the age gate on 2026-12-12; `yarn up -R node-gyp` then.
+    # lift-when: manual the lockfile holds node-gyp >=13.2.0, which asks for tar ^8.0.2 (`yarn why tar`); then delete tar from package.json's resolutions.
     ignore:
       # @types/node tracks the RUNTIME major, always -- typings for a Node the project does
       # not run describe APIs that are not there. Every runtime pin here says 26, so hold the
